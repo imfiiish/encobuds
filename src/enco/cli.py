@@ -92,16 +92,16 @@ MODE_OFF = 3
 MODE_ANC = 1
 MODE_TRANS = 8
 MODE_LABELS = {
-    0: "关闭(父)",
-    1: "降噪(父)",
-    2: "通透(父)",
-    3: "关闭",
-    4: "深度降噪",
-    5: "中度降噪",
-    6: "轻度降噪",
-    7: "智能降噪",
-    8: "通透",
-    9: "通透",
+    0: "Off (parent)",
+    1: "Noise cancellation (parent)",
+    2: "Transparency (parent)",
+    3: "Off",
+    4: "Deep ANC",
+    5: "Mid ANC",
+    6: "Light ANC",
+    7: "Smart ANC",
+    8: "Transparency",
+    9: "Transparency",
 }
 # name -> leaf index written as the 2-byte bitmap 1 << index
 MODE_WRITE = {
@@ -350,8 +350,9 @@ def open_link(mac: str, forced: int | None = None) -> Link:
         link.close()
         errors.append(f"{ch}: no reply")
     raise SystemExit(
-        "无法连接耳机控制通道（" + ", ".join(errors) + "）\n"
-        "请确认耳机已开机并与本机连接（bluetoothctl info 显示 Connected: yes）。")
+        "Could not connect to the earbuds control channel (" + ", ".join(errors) + ")\n"
+        "Make sure the earbuds are powered on and connected to this machine; "
+        "bluetoothctl info must report Connected: yes.")
 
 
 # ------------------------------------------------------------------ decoders ---
@@ -382,13 +383,13 @@ def decode_product(payload: bytes) -> str:
     return payload[1:4][::-1].hex().upper() if len(payload) >= 4 else "?"
 
 
-DEVICE_STATE = {0: "未连接", 1: "已连接", 2: "已连接·活动"}
-DEVICE_TYPE = {0: "其他", 1: "手机", 2: "电脑", 3: "平板", 4: "手表", 5: "手环"}
+DEVICE_STATE = {0: "Disconnected", 1: "Connected", 2: "Connected · active"}
+DEVICE_TYPE = {0: "Other", 1: "Phone", 2: "Computer", 3: "Tablet", 4: "Watch", 5: "Band"}
 
 
 def decode_devices(payload: bytes) -> list[dict]:
     """0x0112 -> [count] then per entry: MAC(6, little endian), entry_len,
-    state, flags (bit0 当前主机 / bit1 主音频 / bit2 播放中 / bit3-5 类型),
+    state, flags (bit0 current host / bit1 primary audio / bit2 playing / bit3-5 type),
     name_len, name (UTF-8)."""
     out: list[dict] = []
     if len(payload) < 2:
@@ -422,10 +423,10 @@ def pick_device(devs: list[dict], target: str) -> str | None:
 
 
 def print_devices(devs: list[dict]) -> None:
-    print(f"耳机记住的设备 ({len(devs)})")
+    print(f"Remembered devices ({len(devs)})")
     for d in devs:
-        tags = "".join(t for bit, t in ((1, " 本机"), (2, " 主音频"),
-                                        (4, " 播放中")) if d["flags"] & bit)
+        tags = "".join(t for bit, t in ((1, " current host"), (2, " primary audio"),
+                                        (4, " playing")) if d["flags"] & bit)
         print(f"  {d['name']:<16} {d['mac']}  "
               f"{DEVICE_STATE.get(d['state'], d['state'])}"
               f"  {DEVICE_TYPE.get(d['type'], d['type'])}{tags}")
@@ -459,15 +460,15 @@ def dual_action(link: Link, verb: str, mac: str, attempts: int = 3,
             if verb == "remove" and cur is None:
                 return devs, status, True
         if attempt + 1 < attempts:
-            print(f"未生效，{attempt + 2}/{attempts} 次重试…", file=sys.stderr)
+            print(f"No effect yet; retry {attempt + 2}/{attempts}…", file=sys.stderr)
             time.sleep(2.0)
     return devs, status, False
 
 
 def mode_name(idx: int | None) -> str:
     if idx is None:
-        return "未知"
-    return MODE_LABELS.get(idx, f"未知({idx})")
+        return "Unknown"
+    return MODE_LABELS.get(idx, f"Unknown ({idx})")
 
 
 # ------------------------------------------------------------------- actions ---
@@ -564,19 +565,19 @@ def notify(text: str) -> None:
 
 def print_status(state: dict, mac: str | None = None) -> None:
     anc = state.get("anc")
-    print(f"模式      {mode_name(anc)}")
+    print(f"Mode      {mode_name(anc)}")
     batt = state.get("battery", {})
     parts = []
-    for key, label in (("left", "左"), ("right", "右"), ("case", "盒")):
+    for key, label in (("left", "Left"), ("right", "Right"), ("case", "Case")):
         b = batt.get(key)
         if b:
             parts.append(f"{label} {b['level']}%{'⚡' if b['charging'] else ''}")
-    print("电量      " + ("  ".join(parts) if parts else "未上报"))
+    print("Battery   " + ("  ".join(parts) if parts else "not reported"))
     game = state.get("features", {}).get(FEATURE_GAME)
-    print("游戏模式  " + ("开" if game else "关" if game == 0 else "未知"))
-    print(f"固件      {state.get('firmware', '?')}   型号 {state.get('product', '?')}")
+    print("Game mode " + ("On" if game else "Off" if game == 0 else "Unknown"))
+    print(f"Firmware  {state.get('firmware', '?')}   model {state.get('product', '?')}")
     if mac:
-        print(f"地址      {mac}")
+        print(f"Address   {mac}")
 
 
 def cmd_menu(mac: str) -> int:
@@ -588,19 +589,19 @@ def cmd_menu(mac: str) -> int:
     cur = state.get("anc")
     batt = state.get("battery", {})
     info = "  ".join(
-        f"{ {'left':'左','right':'右','case':'盒'}[k] } {v['level']}%"
+        f"{ {'left':'Left','right':'Right','case':'Case'}[k] } {v['level']}%"
         for k, v in batt.items())
     rows = [
-        ("off", "关闭"),
-        ("smart", "智能降噪"),
-        ("deep", "深度降噪"),
-        ("mid", "中度降噪"),
-        ("light", "轻度降噪"),
-        ("trans", "通透"),
+        ("off", "Off"),
+        ("smart", "Smart ANC"),
+        ("deep", "Deep ANC"),
+        ("mid", "Mid ANC"),
+        ("light", "Light ANC"),
+        ("trans", "Transparency"),
     ]
     args = ["zenity", "--list", "--title=EncoBuds",
             f"--text=<b>{mode_name(cur)}</b>\n{info}",
-            "--radiolist", "--column=模式"]
+            "--radiolist", "--column=Mode"]
     chosen_idx = {MODE_OFF: "off", 7: "smart", 4: "deep", 5: "mid",
                   6: "light", MODE_TRANS: "trans"}.get(cur)
     label_to_key = {}
@@ -610,7 +611,7 @@ def cmd_menu(mac: str) -> int:
     try:
         res = subprocess.run(args, capture_output=True, text=True)
     except OSError as exc:
-        print(f"zenity 不可用: {exc}", file=sys.stderr)
+        print(f"zenity is unavailable: {exc}", file=sys.stderr)
         return 1
     picked = res.stdout.strip().split("|")[0].strip()
     if res.returncode != 0 or picked not in label_to_key:
@@ -621,7 +622,7 @@ def cmd_menu(mac: str) -> int:
         got = set_anc(link, MODE_WRITE[key])
     finally:
         link.close()
-    print(f"已切换到 {mode_name(got)}" if got is not None else "切换失败")
+    print(f"Switched to {mode_name(got)}" if got is not None else "Switch failed")
     return 0 if got is not None else 1
 
 def usage(code: int = 0) -> int:
@@ -650,10 +651,11 @@ def main(argv: list[str] | None = None) -> int:
 
     mac = mac_override or find_mac()
     if not mac:
-        return fail("找不到耳机 MAC：请在 ~/.config/encobuds/config.json 写入 "
-                    '{"mac": "AA:BB:CC:DD:EE:FF"} 或设置 ENCOBUDS_MAC。', 2)
+        return fail("Could not find the earbuds MAC address: write "
+                    '{"mac": "AA:BB:CC:DD:EE:FF"} to ~/.config/encobuds/config.json '
+                    "or set ENCOBUDS_MAC.", 2)
     if not is_connected(mac):
-        return fail(f"耳机 {mac} 未连接，请先在系统蓝牙设置里连上。", 2)
+        return fail(f"Earbuds {mac} are not connected; connect them in the system Bluetooth settings first.", 2)
 
     verb = args[0].lower()
     try:
@@ -688,9 +690,9 @@ def main(argv: list[str] | None = None) -> int:
 
         if verb in DUAL_VERB:
             if len(args) < 2:
-                return fail(f"用法: encobuds {verb} <设备名或MAC>", 2)
+                return fail(f"Usage: encobuds {verb} <device name or MAC>", 2)
             if verb == "remove" and "--yes" not in args:
-                return fail("移除设备不可逆，请加 --yes 确认。", 2)
+                return fail("Removing a device is irreversible; add --yes to confirm.", 2)
             link = open_link(mac, forced)
             try:
                 p = link.request(CMD_DEVICES)
@@ -698,26 +700,26 @@ def main(argv: list[str] | None = None) -> int:
                 target = pick_device(devs, args[1])
                 if not target:
                     if JSON_OUT:
-                        emit({"ok": False, "error": f"找不到设备 {args[1]!r}（或多个匹配）",
+                        emit({"ok": False, "error": f"Device {args[1]!r} not found (or matches more than one)",
                               "devices": devices_json(devs)})
                     else:
                         print_devices(devs)
-                        print(f"找不到设备 {args[1]!r}（或多个匹配）", file=sys.stderr)
+                        print(f"Device {args[1]!r} not found (or matches more than one)", file=sys.stderr)
                     return 2
                 devs, status, ok = dual_action(link, verb, target)
             finally:
                 link.close()
-            label = {"connect": "连接", "disconnect": "断开",
-                     "remove": "移除"}[verb]
+            label = {"connect": "Connect", "disconnect": "Disconnect",
+                     "remove": "Remove"}[verb]
             if JSON_OUT:
                 emit({"ok": ok, "verb": verb, "target": target, "ack": status,
-                      "error": None if ok else f"{label} 未生效（ack={status}）",
+                      "error": None if ok else f"{label} did not take effect (ack={status})",
                       "devices": devices_json(devs)})
             else:
                 print_devices(devs)
                 print(f"{label} {target}: "
-                      + ("成功" if ok else f"未生效（ack={status}）"))
-                notify(f"{label} {target} " + ("成功" if ok else "失败"))
+                      + (" succeeded" if ok else f" did not take effect (ack={status})"))
+                notify(f"{label} {target} " + ("succeeded" if ok else "failed"))
             return 0 if ok else 1
 
         if verb in ("battery", "bat"):
@@ -740,7 +742,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 key = "anc" if verb == "on" else verb
             if key not in MODE_WRITE:
-                return fail(f"未知模式 {key}；可用: {', '.join(sorted(MODE_WRITE))}", 2)
+                return fail(f"Unknown mode {key}; available: {', '.join(sorted(MODE_WRITE))}", 2)
             link = open_link(mac, forced)
             try:
                 got = set_anc(link, MODE_WRITE[key])
@@ -748,11 +750,11 @@ def main(argv: list[str] | None = None) -> int:
                 link.close()
             if JSON_OUT:
                 if got is None:
-                    return fail("切换失败（耳机未确认）", 1)
+                    return fail("Switch failed (the earbuds did not confirm it)", 1)
                 emit({"ok": True, "mode": got, "mode_name": mode_name(got)})
             else:
                 if got is None:
-                    print("切换失败（耳机未确认）", file=sys.stderr)
+                    print("Switch failed (the earbuds did not confirm it)", file=sys.stderr)
                     return 1
                 print(mode_name(got))
                 notify(mode_name(got))
@@ -774,7 +776,7 @@ def main(argv: list[str] | None = None) -> int:
                 link.close()
             if JSON_OUT:
                 if got is None:
-                    return fail("切换失败（耳机未确认）", 1)
+                    return fail("Switch failed (the earbuds did not confirm it)", 1)
                 emit({"ok": True, "mode": got, "mode_name": mode_name(got)})
             else:
                 print(mode_name(got))
@@ -794,7 +796,7 @@ def main(argv: list[str] | None = None) -> int:
                 val = 1 if want in ("on", "1", "true", "enable") else 0
                 ack = link.request(CMD_SET_FEATURE, bytes([FEATURE_GAME, val]))
                 if ack is None or ack[:1] != b"\x00":
-                    return fail("设置失败", 1)
+                    return fail("Setting failed", 1)
                 time.sleep(0.3)
                 p = link.request(CMD_BATCH, bytes([0x01, FEATURE_GAME]))
                 got = p[3] if p and len(p) >= 4 else None
@@ -803,9 +805,9 @@ def main(argv: list[str] | None = None) -> int:
             if JSON_OUT:
                 emit({"ok": got == val,
                       "game": None if got is None else bool(got),
-                      "error": None if got == val else "设置失败"})
+                      "error": None if got == val else "Setting failed"})
             else:
-                print("游戏模式 " + ("开" if got else "关" if got == 0 else "未知"))
+                print("Game mode " + ("On" if got else "Off" if got == 0 else "Unknown"))
             return 0 if got == val else 1
 
         if verb in ("volume", "vol"):
@@ -814,7 +816,7 @@ def main(argv: list[str] | None = None) -> int:
                 if len(args) > 1:
                     val = int(args[1])
                     if not 2 <= val <= 10:
-                        return fail("提示音量范围 2-10（20%-100%）", 2)
+                        return fail("Prompt volume range is 2-10 (20%-100%)", 2)
                     link.request(CMD_PROMPT_SET, bytes([val]))
                     time.sleep(0.3)
                 p = link.request(CMD_PROMPT_GET)
@@ -851,9 +853,9 @@ def main(argv: list[str] | None = None) -> int:
                 ok = ack is not None and ack[:1] == b"\x00"
                 if JSON_OUT:
                     emit({"ok": ok, "ringing": bool(val) if ok else None,
-                          "error": None if ok else "失败"})
+                          "error": None if ok else "failed"})
                 else:
-                    print("响铃" if val and ok else "停止响铃" if ok else "失败")
+                    print("Ringing" if val and ok else "Stopped ringing" if ok else "Failed")
                 # Find is an active session: the tone stops when the RFCOMM
                 # link closes, so keep it open for the requested hold time.
                 if val and ok and hold > 0:
@@ -872,8 +874,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if ok else 1
 
         if JSON_OUT:
-            return fail(f"未知命令: {verb}", 2)
-        print(f"未知命令: {verb}", file=sys.stderr)
+            return fail(f"Unknown command: {verb}", 2)
+        print(f"Unknown command: {verb}", file=sys.stderr)
         return usage(2)
     except SystemExit as exc:
         return fail(str(exc), 2)
