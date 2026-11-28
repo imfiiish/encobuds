@@ -1,30 +1,33 @@
 #!/usr/bin/env python3
-"""enco — control OPPO/OnePlus/realme Enco earbuds over Bluetooth RFCOMM.
+"""EncoBuds — control OPPO/OnePlus/realme Enco earbuds over Bluetooth RFCOMM.
 
 Speaks the reverse-engineered "OPOv1" protocol (the one the HeyMelody app
 uses): frame = AA <varint len> 00 00 <cmd LE16> <seq> <plen LE16> <payload>.
 
 Tested against OPPO Enco Air5 Pro (product id 06C410) on Arch/BlueZ 5.88.
 
-  enco                      status (mode, battery, game mode, firmware)
-  enco off | anc | trans    switch listening mode
-  enco anc deep|mid|light|smart
-  enco trans adaptive       adaptive transparency
-  enco cycle                off -> smart ANC -> transparency -> off
-  enco game on|off|toggle   low-latency game mode
-  enco volume [1-10]        prompt-tone volume (read when no value)
-  enco find [on|off]        ring the earbuds
-  enco devices              devices the earbuds remember (0x0112)
-  enco connect <name|mac>   switch the second link to that device
-  enco disconnect <name|mac>
-  enco remove <name|mac> --yes   forget a device
-  enco menu                 zenity picker (desktop friendly)
-  enco --channel 5 status   force an RFCOMM channel
-  enco --json status        machine-readable snapshot (Noctalia plugin)
-  enco --mac AA:BB:.. status  override the address for one call
+  encobuds                  status (mode, battery, game mode, firmware)
+  encobuds off | anc | trans    switch listening mode
+  encobuds anc deep|mid|light|smart
+  encobuds trans adaptive   adaptive transparency
+  encobuds cycle            off -> smart ANC -> transparency -> off
+  encobuds game on|off|toggle   low-latency game mode
+  encobuds volume [1-10]    prompt-tone volume (read when no value)
+  encobuds find [on|off]    ring the earbuds
+  encobuds devices          devices the earbuds remember (0x0112)
+  encobuds connect <name|mac>   switch the second link to that device
+  encobuds disconnect <name|mac>
+  encobuds remove <name|mac> --yes   forget a device
+  encobuds menu             zenity picker (desktop friendly)
+  encobuds --channel 5 status   force an RFCOMM channel
+  encobuds --json status    machine-readable snapshot (Noctalia plugin)
+  encobuds --mac AA:BB:.. status  override the address for one call
 
-Config: ~/.config/enco/config.json -> {"mac": "AA:BB:CC:DD:EE:FF"}
-Env:    ENCO_MAC, ENCO_CHANNEL
+`enco` remains a compatibility alias for the same commands.
+
+Config: ~/.config/encobuds/config.json -> {"mac": "AA:BB:CC:DD:EE:FF"}
+        (legacy: ~/.config/enco/config.json)
+Env:    ENCOBUDS_MAC, ENCOBUDS_CHANNEL (legacy ENCO_MAC, ENCO_CHANNEL)
 """
 
 from __future__ import annotations
@@ -39,10 +42,11 @@ import sys
 import time
 import uuid
 
-CONFIG_PATH = os.path.expanduser("~/.config/enco/config.json")
+CONFIG_PATH = os.path.expanduser("~/.config/encobuds/config.json")
+LEGACY_CONFIG_PATH = os.path.expanduser("~/.config/enco/config.json")
 
 # Set by `--json`: machine-readable output for GUI front ends (the Noctalia
-# plugin in ~/.agent/noctalia-plugins/earphone uses it).
+# plugin in ~/.agent/noctalia-plugins/encobuds uses it).
 JSON_OUT = False
 
 
@@ -230,15 +234,17 @@ def device_names() -> list[tuple[str, str]]:
 
 
 def find_mac() -> str | None:
-    if os.environ.get("ENCO_MAC"):
-        return os.environ["ENCO_MAC"].strip()
-    try:
-        with open(CONFIG_PATH) as fh:
-            mac = str(json.load(fh).get("mac", "")).strip()
-        if re.fullmatch(r"([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", mac):
-            return mac
-    except (OSError, ValueError):
-        pass
+    for name in ("ENCOBUDS_MAC", "ENCO_MAC"):
+        if os.environ.get(name):
+            return os.environ[name].strip()
+    for path in (CONFIG_PATH, LEGACY_CONFIG_PATH):
+        try:
+            with open(path) as fh:
+                mac = str(json.load(fh).get("mac", "")).strip()
+            if re.fullmatch(r"([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", mac):
+                return mac
+        except (OSError, ValueError):
+            pass
     devices = device_names()
     # "enco"/"oppo" are unambiguous; a paired phone called "OnePlus 8 Pro"
     # must not be mistaken for the buds, hence the stricter fallback.
@@ -325,8 +331,10 @@ def open_link(mac: str, forced: int | None = None) -> Link:
     if forced:
         candidates.append(forced)
     else:
-        if os.environ.get("ENCO_CHANNEL"):
-            candidates.append(int(os.environ["ENCO_CHANNEL"]))
+        for name in ("ENCOBUDS_CHANNEL", "ENCO_CHANNEL"):
+            if os.environ.get(name):
+                candidates.append(int(os.environ[name]))
+                break
         for svc in (VENDOR_UUID, SPP_UUID):
             ch = sdp_rfcomm_channel(mac, svc)
             if ch and ch not in candidates:
@@ -548,8 +556,8 @@ def notify(text: str) -> None:
     """Show the result when run from a keybind/launcher instead of a terminal."""
     if JSON_OUT or sys.stdout.isatty() or os.environ.get("ENCO_NO_NOTIFY"):
         return
-    for argv in (["noctalia", "msg", "notification-show", "Enco", text],
-                 ["notify-send", "Enco", text]):
+    for argv in (["noctalia", "msg", "notification-show", "EncoBuds", text],
+                 ["notify-send", "EncoBuds", text]):
         try:
             subprocess.run(argv, capture_output=True, timeout=5)
             return
@@ -594,7 +602,7 @@ def cmd_menu(mac: str) -> int:
         ("trans", "通透"),
         ("adaptive", "自适应通透"),
     ]
-    args = ["zenity", "--list", "--title=OPPO Enco Air5 Pro",
+    args = ["zenity", "--list", "--title=EncoBuds",
             f"--text=<b>{mode_name(cur)}</b>\n{info}",
             "--radiolist", "--column=模式"]
     chosen_idx = {MODE_OFF: "off", 7: "smart", 4: "deep", 5: "mid",
@@ -647,8 +655,8 @@ def main(argv: list[str] | None = None) -> int:
 
     mac = mac_override or find_mac()
     if not mac:
-        return fail("找不到耳机 MAC：请在 ~/.config/enco/config.json 写入 "
-                    '{"mac": "AA:BB:CC:DD:EE:FF"} 或设置 ENCO_MAC。', 2)
+        return fail("找不到耳机 MAC：请在 ~/.config/encobuds/config.json 写入 "
+                    '{"mac": "AA:BB:CC:DD:EE:FF"} 或设置 ENCOBUDS_MAC。', 2)
     if not is_connected(mac):
         return fail(f"耳机 {mac} 未连接，请先在系统蓝牙设置里连上。", 2)
 
@@ -685,7 +693,7 @@ def main(argv: list[str] | None = None) -> int:
 
         if verb in DUAL_VERB:
             if len(args) < 2:
-                return fail(f"用法: enco {verb} <设备名或MAC>", 2)
+                return fail(f"用法: encobuds {verb} <设备名或MAC>", 2)
             if verb == "remove" and "--yes" not in args:
                 return fail("移除设备不可逆，请加 --yes 确认。", 2)
             link = open_link(mac, forced)
@@ -734,7 +742,7 @@ def main(argv: list[str] | None = None) -> int:
                     "light", "smart", "auto", "trans", "transparency",
                     "adaptive", "on"):
             if verb in ("anc", "nc", "trans", "transparency", "on") and len(args) > 1:
-                key = args[1].lower()      # e.g. `enco anc deep`, `enco trans adaptive`
+                key = args[1].lower()      # e.g. `encobuds anc deep`, `encobuds trans adaptive`
             else:
                 key = "anc" if verb == "on" else verb
             if key not in MODE_WRITE:

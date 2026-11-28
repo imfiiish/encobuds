@@ -1,4 +1,4 @@
-# OPPO Enco Air5 Pro —— Linux 控制（降噪 / 通透 / 游戏模式…）
+# EncoBuds —— OPPO / OnePlus / realme 耳机控制（降噪 / 通透 / 游戏模式…）
 
 本目录是逆向后写的控制工具，直接和耳机说 HeyMelody（欢律）用的那套私有协议，
 不依赖手机 / Windows。
@@ -9,7 +9,8 @@
 
 | 路径 | 作用 |
 | --- | --- |
-| `enco` | 启动脚本，直接用系统 Python 运行源码（无需安装） |
+| `encobuds` | 主启动脚本，直接用系统 Python 运行源码（无需安装） |
+| `enco` | 兼容别名，等同 `encobuds` |
 | `pyproject.toml` | 标准 Python 项目定义（零第三方依赖，只用标准库；可选 pip 安装） |
 | `src/enco/cli.py` | 命令行工具全部逻辑（协议 + 命令） |
 | `tools/probe.py` | 只读协议探测 |
@@ -22,15 +23,16 @@
 不需要 uv，也不需要先建虚拟环境，系统 Python（>=3.10）直接跑：
 
 ```sh
-./enco status                    # 推荐：项目自带启动脚本
-python3 enco status              # 同上，显式用 python3
-python3 src/enco/cli.py status   # 等价，不经过启动脚本
+./encobuds status                  # 推荐：项目自带启动脚本
+python3 encobuds status            # 同上，显式用 python3
+python3 src/enco/cli.py status     # 等价，不经过启动脚本
+./enco status                      # 兼容别名
 ```
 
-如果 `./enco` 提示没有执行权限：
+如果 `./encobuds` 提示没有执行权限：
 
 ```sh
-chmod +x enco
+chmod +x encobuds enco
 ```
 
 **必须用发行版自带的 Python**。python-build-standalone（uv 下载的那种）编译时
@@ -42,7 +44,7 @@ Arch 的 `/usr/bin/python3` 实测可用。
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -e .
-ln -sf "$PWD/.venv/bin/enco" ~/.local/bin/enco   # 或把 .venv/bin 加进 PATH
+ln -sf "$PWD/.venv/bin/encobuds" ~/.local/bin/encobuds   # 或把 .venv/bin 加进 PATH
 ```
 
 开发脚本直接用同一个 Python：
@@ -55,30 +57,30 @@ python3 tools/sdp_channels.py
 
 ## 用法
 
-以下命令都在本目录执行（`./enco` 可换成 `python3 src/enco/cli.py`）：
+以下命令都在本目录执行（`./encobuds` 可换成 `python3 src/enco/cli.py`，`./enco` 是兼容别名）：
 
 ```sh
-./enco                       # 状态：模式 / 电量 / 游戏模式 / 固件
-./enco off                   # 关闭
-./enco anc                   # 降噪（回到上次的降噪档位）
-./enco anc deep              # 深度降噪
-./enco anc mid               # 中度降噪
-./enco anc light             # 轻度降噪
-./enco anc smart             # 智能降噪
-./enco trans                 # 通透
-./enco trans adaptive        # 自适应通透
-./enco cycle                 # 关闭 → 智能降噪 → 通透 → 关闭
-./enco game on|off|toggle    # 游戏低延迟模式
-./enco volume [1-10]         # 提示音音量（不带参数=读取）
-./enco find on|off           # 让耳机响铃 / 停止
-./enco devices               # 耳机记住的设备列表（双设备连接）
-./enco connect Fone          # 把第二路连接切到某台设备（自动踢掉另一台）
-./enco disconnect Fone       # 断开某个已连接设备
-./enco remove Fone --yes     # 让耳机忘记某台设备（不可逆）
-./enco menu                  # 图形选择菜单（zenity）
-./enco battery               # 电量 JSON
-./enco --json status         # 完整状态 JSON（插件用）
-./enco --mac AA:BB:CC:DD:EE:FF --json status   # 临时覆盖 MAC
+./encobuds                   # 状态：模式 / 电量 / 游戏模式 / 固件
+./encobuds off               # 关闭
+./encobuds anc               # 降噪（回到上次的降噪档位）
+./encobuds anc deep          # 深度降噪
+./encobuds anc mid           # 中度降噪
+./encobuds anc light         # 轻度降噪
+./encobuds anc smart         # 智能降噪
+./encobuds trans             # 通透
+./encobuds trans adaptive    # 自适应通透
+./encobuds cycle             # 关闭 → 智能降噪 → 通透 → 关闭
+./encobuds game on|off|toggle # 游戏低延迟模式
+./encobuds volume [1-10]     # 提示音音量（不带参数=读取）
+./encobuds find on|off       # 让耳机响铃 / 停止
+./encobuds devices           # 耳机记住的设备列表（双设备连接）
+./encobuds connect Fone      # 把第二路连接切到某台设备（自动踢掉另一台）
+./encobuds disconnect Fone   # 断开某个已连接设备
+./encobuds remove Fone --yes # 让耳机忘记某台设备（不可逆）
+./encobuds menu              # 图形选择菜单（zenity）
+./encobuds battery           # 电量 JSON
+./encobuds --json status     # 完整状态 JSON（插件用）
+./encobuds --mac AA:BB:CC:DD:EE:FF --json status   # 临时覆盖 MAC
 ```
 
 没有终端（脚本/快捷键调用）时，切换结果会通过 Noctalia 通知显示；
@@ -90,7 +92,7 @@ python3 tools/sdp_channels.py
 并带 `error`（退出码仍按原来的约定）：
 
 ```json
-$ ./enco --json status
+$ ./encobuds --json status
 {"ok": true, "mac": "60:16:F3:00:59:D4", "channel": 5, "mode": 7,
  "mode_name": "智能降噪",
  "battery": {"left": {"level": 100, "charging": false},
@@ -110,18 +112,19 @@ $ ./enco --json status
 
 ## Noctalia 插件
 
-`~/.agent/noctalia-plugins/earphone/` 是配套的 Noctalia 插件（id
-`fish/earphone`，已启用）：
+`~/.agent/noctalia-plugins/encobuds/` 是配套的 Noctalia 插件（id
+`fish/encobuds`，已启用）：
 
-- 状态栏组件：模式图标 + 模式简称 + 较低一侧电量；点击打开面板，滚轮切换
-  关闭 → 智能降噪 → 通透。
+- 状态栏组件：模式图标 + 模式简称 + 较低一侧电量；左键打开面板，右键或
+  滚轮切换 关闭 → 智能降噪 → 通透。
 - 面板：左右/充电盒电量、聆听模式、游戏模式、提示音音量、响铃寻找、
   耳机记住的设备（连接/断开）。
 - 服务：只由它连接耳机，按 `refresh_seconds`（默认 30 秒）跑一次
-  `enco --json status`，其他 entry 只读写 `noctalia.state`。
-- enco 路径自动探测顺序：`~/.agent/earphone/enco` →
-  `~/.local/bin/enco` → `PATH` 里的 `enco` → 用系统 Python 运行项目里的
-  `enco` 脚本；也可以在插件设置里手动填写。
+  `encobuds --json status`，其他 entry 只读写 `noctalia.state`
+  （`encobuds.state` / `encobuds.cmd`）。
+- EncoBuds CLI 路径自动探测顺序：`~/.agent/EncoBuds/encobuds`（或 `enco`）→
+  `~/.local/bin/encobuds` / `enco` → `PATH` → 用系统 Python 运行项目脚本；
+  也可以在插件设置里手动填写。
 
 代码在 `plugin.toml` / `service.luau` / `bar.luau` / `panel.luau`，
 翻译在 `translations/`。改完脚本会自动热重载。
@@ -133,7 +136,7 @@ $ ./enco --json status
 - **控制通道不是固定 15**。本机用 SDP 查厂商服务
   `0000079a-d102-11e1-9b23-00025b00a5a5`，其协议描述符给出的 RFCOMM 通道是 **5**
   （15 会 `Connection refused`；通道 1/4 能连上但不回包）。
-  `enco` 会先做 SDP 查询，再回退到 15/5/4/12/1，并用「电量查询有没有回复」验证。
+  `encobuds` 会先做 SDP 查询，再回退到 15/5/4/12/1，并用「电量查询有没有回复」验证。
 - 电量查询 `0x0106` → `00 <count> (设备号, bit7=充电|电量%)*`
 - 降噪查询 `0x010C` payload `01 01` → `00 01 01 <位图 LE16>`，**位图是 `1<<档位号`**
 - 降噪设置 `0x0404` payload `01 01 <位图 LE16>`；ack `0x8404 00` 不代表生效，必须回读
@@ -177,9 +180,9 @@ $ ./enco --json status
   - 判定成功必须回读 `0x0112`，ack 本身不可信；状态 `0`/`3`=未连接、`1`=已连接、
     `2`=已连接且活动（正在走音频）
   - 前一个动作后 2–3 秒内的下一个动作会被固件忽略（官方客户端同样带 settle 重试），
-    所以 `enco` 会重试最多 3 次
+    所以 `encobuds` 会重试最多 3 次
 
-  2026-11-28 实测：`enco connect D8:CC:98:78:EB:E0`（Fone）→ 1 秒内 OnePlus 8 Pro
+  2026-11-28 实测：`encobuds connect D8:CC:98:78:EB:E0`（Fone）→ 1 秒内 OnePlus 8 Pro
   掉线、Fone 变已连接，约 7 秒后变活动，本机 MateBook 保持当前主机。
 - 不支持的功能：`0x010C payload 03 01`（档位能力位图）返回 status=1；
   EQ 目录 `0x0122` 返回空；EQ 读回 `0x010F` 恒为 `00 01`（写 `0x0406 01 00 idx`
@@ -192,6 +195,7 @@ $ ./enco --json status
 - 耳机在盒里/关机：RFCOMM 连不上，属正常。
 - 耳机同时连着手机（本机曾看到 `OnePlus 8 Pro` 双连接）：手机上的欢律如果也在改设置，
   两边可能互相覆盖。控制时留意手机上不要同时操作。
-- 换耳机/换通道：`./enco --channel 5 status`，或设 `ENCO_MAC`、`ENCO_CHANNEL`。
+- 换耳机/换通道：`./encobuds --channel 5 status`，或设 `ENCOBUDS_MAC`、
+  `ENCOBUDS_CHANNEL`（兼容 `ENCO_MAC`、`ENCO_CHANNEL`）。
 - 抓包/复现：本目录 `probe.py`（只读查询）、`anc_test.py`（写档位并回读）、
   `sdp_channels.py`（列 SDP 记录的 RFCOMM 通道）。

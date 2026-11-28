@@ -1,12 +1,13 @@
 [project]
-name = "enco"
-version = "0.2.0"
+name = "encobuds"
+version = "0.3.0"
 description = "Control OPPO / OnePlus / realme Enco earbuds over Bluetooth RFCOMM (OPOv1)"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
 
 [project.scripts]
+encobuds = "enco.cli:main"
 enco = "enco.cli:main"
 
 [build-system]

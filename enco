@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the enco CLI straight from the source tree (no install needed).
+"""Compatibility alias for the EncoBuds CLI.
 
     ./enco status
     ./enco --json status
