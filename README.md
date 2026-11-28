@@ -71,7 +71,7 @@ python3 tools/sdp_channels.py
 ./encobuds cycle             # 关闭 → 智能降噪 → 通透 → 关闭
 ./encobuds game on|off|toggle # 游戏低延迟模式
 ./encobuds volume [2-10]     # 提示音音量 20%-100%（不带参数=读取）
-./encobuds find on|off       # 让耳机响铃 / 停止
+./encobuds find on|off       # 让耳机响铃 / 停止（on 保持连接 15 秒）
 ./encobuds devices           # 耳机记住的设备列表（双设备连接）
 ./encobuds connect Fone      # 把第二路连接切到某台设备（自动踢掉另一台）
 ./encobuds disconnect Fone   # 断开某个已连接设备

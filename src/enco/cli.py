@@ -12,7 +12,7 @@ Tested against OPPO Enco Air5 Pro (product id 06C410) on Arch/BlueZ 5.88.
   encobuds cycle            off -> smart ANC -> transparency -> off
   encobuds game on|off|toggle   low-latency game mode
   encobuds volume [2-10]    prompt-tone volume 20%-100% (read when no value)
-  encobuds find [on|off]    ring the earbuds
+  encobuds find [on|off]    ring the earbuds (on holds the link for 15 s)
   encobuds devices          devices the earbuds remember (0x0112)
   encobuds connect <name|mac>   switch the second link to that device
   encobuds disconnect <name|mac>
@@ -828,19 +828,47 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if verb == "find":
-            want = args[1].lower() if len(args) > 1 else "on"
+            want = "on"
+            hold = 15.0
+            stop_file = None
+            i = 1
+            while i < len(args):
+                arg = args[i]
+                if arg == "--hold" and i + 1 < len(args):
+                    hold = max(0.0, float(args[i + 1]))
+                    i += 2
+                elif arg == "--stop-file" and i + 1 < len(args):
+                    stop_file = args[i + 1]
+                    i += 2
+                else:
+                    want = arg.lower()
+                    i += 1
             val = 0 if want in ("off", "stop", "0") else 1
             link = open_link(mac, forced)
+            ok = False
             try:
                 ack = link.request(CMD_FIND, bytes([val]))
+                ok = ack is not None and ack[:1] == b"\x00"
+                if JSON_OUT:
+                    emit({"ok": ok, "ringing": bool(val) if ok else None,
+                          "error": None if ok else "失败"})
+                else:
+                    print("响铃" if val and ok else "停止响铃" if ok else "失败")
+                # Find is an active session: the tone stops when the RFCOMM
+                # link closes, so keep it open for the requested hold time.
+                if val and ok and hold > 0:
+                    deadline = time.time() + hold
+                    try:
+                        while time.time() < deadline:
+                            if stop_file and os.path.exists(stop_file):
+                                break
+                            time.sleep(0.2)
+                    except KeyboardInterrupt:
+                        pass
+                    finally:
+                        link.request(CMD_FIND, b"\x00", timeout=2.0)
             finally:
                 link.close()
-            ok = ack is not None and ack[:1] == b"\x00"
-            if JSON_OUT:
-                emit({"ok": ok, "ringing": bool(val) if ok else None,
-                      "error": None if ok else "失败"})
-            else:
-                print("响铃" if val and ok else "停止响铃" if ok else "失败")
             return 0 if ok else 1
 
         if JSON_OUT:
