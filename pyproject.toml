@@ -8,7 +8,6 @@ dependencies = []
 
 [project.scripts]
 encobuds = "enco.cli:main"
-enco = "enco.cli:main"
 
 [build-system]
 requires = ["setuptools>=61"]

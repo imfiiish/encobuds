@@ -35,11 +35,9 @@ BlueZ 5.88.
 ```sh
 git clone https://github.com/imfiiish/encobuds.git
 cd encobuds
-chmod +x encobuds enco
+chmod +x encobuds
 ./encobuds status
 ```
-
-`encobuds` is the primary launcher. `enco` is kept as a compatibility alias.
 
 Optional editable install:
 
@@ -64,7 +62,7 @@ Make sure `~/.local/bin` is on `PATH`.
 ## Commands
 
 Run these from the project directory. `./encobuds` can be replaced with
-`python3 src/enco/cli.py`; `./enco` is the compatibility alias.
+`python3 src/enco/cli.py`.
 
 | Command | Description |
 | --- | --- |
@@ -109,8 +107,7 @@ The CLI looks for an address in this order:
 1. `--mac`
 2. `ENCOBUDS_MAC`
 3. `~/.config/encobuds/config.json`
-4. Legacy `~/.config/enco/config.json`
-5. Bluetooth devices whose names contain Enco/OPPO, or Buds with
+4. Bluetooth devices whose names contain Enco/OPPO, or Buds with
    OnePlus/realme
 
 Example config:
@@ -127,9 +124,7 @@ Environment variables:
 | --- | --- |
 | `ENCOBUDS_MAC` | Earbuds Bluetooth address |
 | `ENCOBUDS_CHANNEL` | Force an RFCOMM channel |
-| `ENCO_MAC` | Legacy alias for `ENCOBUDS_MAC` |
-| `ENCO_CHANNEL` | Legacy alias for `ENCOBUDS_CHANNEL` |
-| `ENCO_NO_NOTIFY` | Disable desktop notifications from the CLI |
+| `ENCOBUDS_NO_NOTIFY` | Disable desktop notifications from the CLI |
 
 ## JSON output
 

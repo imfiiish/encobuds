@@ -22,11 +22,8 @@ Tested against OPPO Enco Air5 Pro (product id 06C410) on Arch/BlueZ 5.88.
   encobuds --json status    machine-readable snapshot (Noctalia plugin)
   encobuds --mac AA:BB:.. status  override the address for one call
 
-`enco` remains a compatibility alias for the same commands.
-
 Config: ~/.config/encobuds/config.json -> {"mac": "AA:BB:CC:DD:EE:FF"}
-        (legacy: ~/.config/enco/config.json)
-Env:    ENCOBUDS_MAC, ENCOBUDS_CHANNEL (legacy ENCO_MAC, ENCO_CHANNEL)
+Env:    ENCOBUDS_MAC, ENCOBUDS_CHANNEL, ENCOBUDS_NO_NOTIFY
 """
 
 from __future__ import annotations
@@ -42,7 +39,6 @@ import time
 import uuid
 
 CONFIG_PATH = os.path.expanduser("~/.config/encobuds/config.json")
-LEGACY_CONFIG_PATH = os.path.expanduser("~/.config/enco/config.json")
 
 # Set by `--json`: machine-readable output for GUI front ends (the Noctalia
 # plugin in ~/.agent/noctalia-plugins/encobuds uses it).
@@ -231,17 +227,15 @@ def device_names() -> list[tuple[str, str]]:
 
 
 def find_mac() -> str | None:
-    for name in ("ENCOBUDS_MAC", "ENCO_MAC"):
-        if os.environ.get(name):
-            return os.environ[name].strip()
-    for path in (CONFIG_PATH, LEGACY_CONFIG_PATH):
-        try:
-            with open(path) as fh:
-                mac = str(json.load(fh).get("mac", "")).strip()
-            if re.fullmatch(r"([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", mac):
-                return mac
-        except (OSError, ValueError):
-            pass
+    if os.environ.get("ENCOBUDS_MAC"):
+        return os.environ["ENCOBUDS_MAC"].strip()
+    try:
+        with open(CONFIG_PATH) as fh:
+            mac = str(json.load(fh).get("mac", "")).strip()
+        if re.fullmatch(r"([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", mac):
+            return mac
+    except (OSError, ValueError):
+        pass
     devices = device_names()
     # "enco"/"oppo" are unambiguous; a paired phone called "OnePlus 8 Pro"
     # must not be mistaken for the buds, hence the stricter fallback.
@@ -328,10 +322,8 @@ def open_link(mac: str, forced: int | None = None) -> Link:
     if forced:
         candidates.append(forced)
     else:
-        for name in ("ENCOBUDS_CHANNEL", "ENCO_CHANNEL"):
-            if os.environ.get(name):
-                candidates.append(int(os.environ[name]))
-                break
+        if os.environ.get("ENCOBUDS_CHANNEL"):
+            candidates.append(int(os.environ["ENCOBUDS_CHANNEL"]))
         for svc in (VENDOR_UUID, SPP_UUID):
             ch = sdp_rfcomm_channel(mac, svc)
             if ch and ch not in candidates:
@@ -552,7 +544,7 @@ def set_anc(link: Link, index: int) -> int | None:
 
 def notify(text: str) -> None:
     """Show the result when run from a keybind/launcher instead of a terminal."""
-    if JSON_OUT or sys.stdout.isatty() or os.environ.get("ENCO_NO_NOTIFY"):
+    if JSON_OUT or sys.stdout.isatty() or os.environ.get("ENCOBUDS_NO_NOTIFY"):
         return
     for argv in (["noctalia", "msg", "notification-show", "EncoBuds", text],
                  ["notify-send", "EncoBuds", text]):
