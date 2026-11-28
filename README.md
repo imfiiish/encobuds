@@ -9,65 +9,76 @@
 
 | 路径 | 作用 |
 | --- | --- |
-| `pyproject.toml` / `uv.lock` | uv 项目定义（零第三方依赖，只用标准库） |
+| `enco` | 启动脚本，直接用系统 Python 运行源码（无需安装） |
+| `pyproject.toml` | 标准 Python 项目定义（零第三方依赖，只用标准库；可选 pip 安装） |
 | `src/enco/cli.py` | 命令行工具全部逻辑（协议 + 命令） |
 | `tools/probe.py` | 只读协议探测 |
 | `tools/anc_test.py` | 写降噪档位并回读 |
 | `tools/dual.py` | `0x0429` 双设备连接/断开实验脚本 |
 | `tools/sdp_channels.py` | 列 SDP 记录 / 找厂商 RFCOMM 通道 |
 
-## 运行方式（uv）
+## 运行方式（Python）
+
+不需要 uv，也不需要先建虚拟环境，系统 Python（>=3.10）直接跑：
 
 ```sh
-uv sync            # 建 .venv 并安装本项目（会生成 uv.lock）
-uv run enco status # 之后都用 uv run enco <子命令>
+./enco status                    # 推荐：项目自带启动脚本
+python3 enco status              # 同上，显式用 python3
+python3 src/enco/cli.py status   # 等价，不经过启动脚本
 ```
 
-`pyproject.toml` 里设置了 `python-preference = "only-system"`：
-**必须用发行版自带的 Python**。uv 下载的 python-build-standalone 编译时关掉了
-蓝牙 socket，`socket.AF_BLUETOOTH` 根本不存在（会直接 AttributeError）。
-同理 `uv python install` 的版本不能用。
-
-开发脚本也走同一环境：
+如果 `./enco` 提示没有执行权限：
 
 ```sh
-uv run tools/probe.py
-uv run tools/dual.py connect D8:CC:98:78:EB:E0
-uv run tools/sdp_channels.py
+chmod +x enco
 ```
 
-想全局装成命令（会在 `~/.local/bin` 放东西，本项目默认不做）：
+**必须用发行版自带的 Python**。python-build-standalone（uv 下载的那种）编译时
+关掉了蓝牙 socket，`socket.AF_BLUETOOTH` 根本不存在（会直接 AttributeError）。
+Arch 的 `/usr/bin/python3` 实测可用。
+
+想装成全局命令（可选，用标准 pip，不涉及 uv）：
 
 ```sh
-uv tool install .
+python3 -m venv .venv
+.venv/bin/pip install -e .
+ln -sf "$PWD/.venv/bin/enco" ~/.local/bin/enco   # 或把 .venv/bin 加进 PATH
+```
+
+开发脚本直接用同一个 Python：
+
+```sh
+python3 tools/probe.py
+python3 tools/dual.py connect D8:CC:98:78:EB:E0
+python3 tools/sdp_channels.py
 ```
 
 ## 用法
 
-以下命令都在本目录执行，前面加 `uv run`：
+以下命令都在本目录执行（`./enco` 可换成 `python3 src/enco/cli.py`）：
 
 ```sh
-enco                       # 状态：模式 / 电量 / 游戏模式 / 固件
-enco off                   # 关闭
-enco anc                   # 降噪（回到上次的降噪档位）
-enco anc deep              # 深度降噪
-enco anc mid               # 中度降噪
-enco anc light             # 轻度降噪
-enco anc smart             # 智能降噪
-enco trans                 # 通透
-enco trans adaptive        # 自适应通透
-enco cycle                 # 关闭 → 智能降噪 → 通透 → 关闭
-enco game on|off|toggle    # 游戏低延迟模式
-enco volume [1-10]         # 提示音音量（不带参数=读取）
-enco find on|off           # 让耳机响铃 / 停止
-enco devices               # 耳机记住的设备列表（双设备连接）
-enco connect Fone          # 把第二路连接切到某台设备（自动踢掉另一台）
-enco disconnect Fone       # 断开某个已连接设备
-enco remove Fone --yes     # 让耳机忘记某台设备（不可逆）
-enco menu                  # 图形选择菜单（zenity）
-enco battery               # 电量 JSON
-enco --json status         # 完整状态 JSON（插件用）
-enco --mac AA:BB:CC:DD:EE:FF --json status   # 临时覆盖 MAC
+./enco                       # 状态：模式 / 电量 / 游戏模式 / 固件
+./enco off                   # 关闭
+./enco anc                   # 降噪（回到上次的降噪档位）
+./enco anc deep              # 深度降噪
+./enco anc mid               # 中度降噪
+./enco anc light             # 轻度降噪
+./enco anc smart             # 智能降噪
+./enco trans                 # 通透
+./enco trans adaptive        # 自适应通透
+./enco cycle                 # 关闭 → 智能降噪 → 通透 → 关闭
+./enco game on|off|toggle    # 游戏低延迟模式
+./enco volume [1-10]         # 提示音音量（不带参数=读取）
+./enco find on|off           # 让耳机响铃 / 停止
+./enco devices               # 耳机记住的设备列表（双设备连接）
+./enco connect Fone          # 把第二路连接切到某台设备（自动踢掉另一台）
+./enco disconnect Fone       # 断开某个已连接设备
+./enco remove Fone --yes     # 让耳机忘记某台设备（不可逆）
+./enco menu                  # 图形选择菜单（zenity）
+./enco battery               # 电量 JSON
+./enco --json status         # 完整状态 JSON（插件用）
+./enco --mac AA:BB:CC:DD:EE:FF --json status   # 临时覆盖 MAC
 ```
 
 没有终端（脚本/快捷键调用）时，切换结果会通过 Noctalia 通知显示；
@@ -79,7 +90,7 @@ enco --mac AA:BB:CC:DD:EE:FF --json status   # 临时覆盖 MAC
 并带 `error`（退出码仍按原来的约定）：
 
 ```json
-$ enco --json status
+$ ./enco --json status
 {"ok": true, "mac": "60:16:F3:00:59:D4", "channel": 5, "mode": 7,
  "mode_name": "智能降噪",
  "battery": {"left": {"level": 100, "charging": false},
@@ -108,9 +119,9 @@ $ enco --json status
   耳机记住的设备（连接/断开）。
 - 服务：只由它连接耳机，按 `refresh_seconds`（默认 30 秒）跑一次
   `enco --json status`，其他 entry 只读写 `noctalia.state`。
-- enco 路径自动探测顺序：`~/.agent/earphone/.venv/bin/enco` →
-  `~/.local/bin/enco` → `PATH` 里的 `enco` → 项目目录 `uv run`；也可以在
-  插件设置里手动填写。
+- enco 路径自动探测顺序：`~/.agent/earphone/enco` →
+  `~/.local/bin/enco` → `PATH` 里的 `enco` → 用系统 Python 运行项目里的
+  `enco` 脚本；也可以在插件设置里手动填写。
 
 代码在 `plugin.toml` / `service.luau` / `bar.luau` / `panel.luau`，
 翻译在 `translations/`。改完脚本会自动热重载。
@@ -181,6 +192,6 @@ $ enco --json status
 - 耳机在盒里/关机：RFCOMM 连不上，属正常。
 - 耳机同时连着手机（本机曾看到 `OnePlus 8 Pro` 双连接）：手机上的欢律如果也在改设置，
   两边可能互相覆盖。控制时留意手机上不要同时操作。
-- 换耳机/换通道：`enco --channel 5 status`，或设 `ENCO_MAC`、`ENCO_CHANNEL`。
+- 换耳机/换通道：`./enco --channel 5 status`，或设 `ENCO_MAC`、`ENCO_CHANNEL`。
 - 抓包/复现：本目录 `probe.py`（只读查询）、`anc_test.py`（写档位并回读）、
   `sdp_channels.py`（列 SDP 记录的 RFCOMM 通道）。
