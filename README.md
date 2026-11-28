@@ -68,7 +68,6 @@ python3 tools/sdp_channels.py
 ./encobuds anc light         # 轻度降噪
 ./encobuds anc smart         # 智能降噪
 ./encobuds trans             # 通透
-./encobuds trans adaptive    # 自适应通透
 ./encobuds cycle             # 关闭 → 智能降噪 → 通透 → 关闭
 ./encobuds game on|off|toggle # 游戏低延迟模式
 ./encobuds volume [1-10]     # 提示音音量（不带参数=读取）
@@ -152,8 +151,6 @@ $ ./encobuds --json status
   | 6 | 6 | 轻度降噪 |
   | 7 | 7 | 智能降噪 |
   | 8 | 8 | 通透 |
-  | 9 | 9 | 自适应通透 |
-  | 10–14 | 9 | 不支持，回落到自适应通透 |
 
 - 批量特性查询 `0x010D` 的 payload 是 **`[数量][特性ID...]`**（例如 `02 28 06`）。
   游戏模式 = 特性 `0x28`；`0x06` 是低延迟。

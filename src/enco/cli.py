@@ -9,7 +9,6 @@ Tested against OPPO Enco Air5 Pro (product id 06C410) on Arch/BlueZ 5.88.
   encobuds                  status (mode, battery, game mode, firmware)
   encobuds off | anc | trans    switch listening mode
   encobuds anc deep|mid|light|smart
-  encobuds trans adaptive   adaptive transparency
   encobuds cycle            off -> smart ANC -> transparency -> off
   encobuds game on|off|toggle   low-latency game mode
   encobuds volume [1-10]    prompt-tone volume (read when no value)
@@ -92,7 +91,6 @@ PUSH_FEATURE = 0x0500  # 0x05xx status pushes
 MODE_OFF = 3
 MODE_ANC = 1
 MODE_TRANS = 8
-MODE_TRANS_ADAPTIVE = 9
 MODE_LABELS = {
     0: "关闭(父)",
     1: "降噪(父)",
@@ -103,7 +101,7 @@ MODE_LABELS = {
     6: "轻度降噪",
     7: "智能降噪",
     8: "通透",
-    9: "自适应通透",
+    9: "通透",
 }
 # name -> leaf index written as the 2-byte bitmap 1 << index
 MODE_WRITE = {
@@ -119,7 +117,6 @@ MODE_WRITE = {
     "auto": 7,
     "trans": MODE_TRANS,
     "transparency": MODE_TRANS,
-    "adaptive": MODE_TRANS_ADAPTIVE,
 }
 FEATURE_GAME = 0x28
 FEATURE_LOW_LATENCY = 0x06
@@ -600,14 +597,12 @@ def cmd_menu(mac: str) -> int:
         ("mid", "中度降噪"),
         ("light", "轻度降噪"),
         ("trans", "通透"),
-        ("adaptive", "自适应通透"),
     ]
     args = ["zenity", "--list", "--title=EncoBuds",
             f"--text=<b>{mode_name(cur)}</b>\n{info}",
             "--radiolist", "--column=模式"]
     chosen_idx = {MODE_OFF: "off", 7: "smart", 4: "deep", 5: "mid",
-                  6: "light", MODE_TRANS: "trans",
-                  MODE_TRANS_ADAPTIVE: "adaptive"}.get(cur)
+                  6: "light", MODE_TRANS: "trans"}.get(cur)
     label_to_key = {}
     for key, label in rows:
         label_to_key[label] = key
@@ -739,10 +734,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if verb in ("off", "close", "anc", "nc", "deep", "mid", "medium",
-                    "light", "smart", "auto", "trans", "transparency",
-                    "adaptive", "on"):
+                    "light", "smart", "auto", "trans", "transparency", "on"):
             if verb in ("anc", "nc", "trans", "transparency", "on") and len(args) > 1:
-                key = args[1].lower()      # e.g. `encobuds anc deep`, `encobuds trans adaptive`
+                key = args[1].lower()      # e.g. `encobuds anc deep`
             else:
                 key = "anc" if verb == "on" else verb
             if key not in MODE_WRITE:
@@ -773,8 +767,6 @@ def main(argv: list[str] | None = None) -> int:
                 idx = next((k for k, (leaf, _) in enumerate(order) if leaf == cur), None)
                 if cur in (4, 5, 6, 1):        # any ANC level -> next is transparency
                     nxt = MODE_TRANS
-                elif cur == MODE_TRANS_ADAPTIVE:
-                    nxt = MODE_OFF
                 else:
                     nxt = order[(idx + 1) % len(order)][0] if idx is not None else MODE_OFF
                 got = set_anc(link, nxt)
