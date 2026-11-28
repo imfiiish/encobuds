@@ -11,7 +11,7 @@ Tested against OPPO Enco Air5 Pro (product id 06C410) on Arch/BlueZ 5.88.
   encobuds anc deep|mid|light|smart
   encobuds cycle            off -> smart ANC -> transparency -> off
   encobuds game on|off|toggle   low-latency game mode
-  encobuds volume [1-10]    prompt-tone volume (read when no value)
+  encobuds volume [2-10]    prompt-tone volume 20%-100% (read when no value)
   encobuds find [on|off]    ring the earbuds
   encobuds devices          devices the earbuds remember (0x0112)
   encobuds connect <name|mac>   switch the second link to that device
@@ -813,8 +813,8 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 if len(args) > 1:
                     val = int(args[1])
-                    if not 1 <= val <= 10:
-                        return fail("提示音量范围 1-10", 2)
+                    if not 2 <= val <= 10:
+                        return fail("提示音量范围 2-10（20%-100%）", 2)
                     link.request(CMD_PROMPT_SET, bytes([val]))
                     time.sleep(0.3)
                 p = link.request(CMD_PROMPT_GET)
@@ -824,7 +824,7 @@ def main(argv: list[str] | None = None) -> int:
             if JSON_OUT:
                 emit({"ok": volume is not None, "volume": volume})
             else:
-                print(volume if volume is not None else "?")
+                print(f"{volume * 10}%" if volume is not None else "?")
             return 0
 
         if verb == "find":

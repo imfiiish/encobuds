@@ -70,7 +70,7 @@ python3 tools/sdp_channels.py
 ./encobuds trans             # 通透
 ./encobuds cycle             # 关闭 → 智能降噪 → 通透 → 关闭
 ./encobuds game on|off|toggle # 游戏低延迟模式
-./encobuds volume [1-10]     # 提示音音量（不带参数=读取）
+./encobuds volume [2-10]     # 提示音音量 20%-100%（不带参数=读取）
 ./encobuds find on|off       # 让耳机响铃 / 停止
 ./encobuds devices           # 耳机记住的设备列表（双设备连接）
 ./encobuds connect Fone      # 把第二路连接切到某台设备（自动踢掉另一台）
@@ -154,7 +154,7 @@ $ ./encobuds --json status
 
 - 批量特性查询 `0x010D` 的 payload 是 **`[数量][特性ID...]`**（例如 `02 28 06`）。
   游戏模式 = 特性 `0x28`；`0x06` 是低延迟。
-- 提示音音量：读 `0x0130`，写 `0x0427 <1-10>`（ack 会回显值）。
+- 提示音音量：读 `0x0130`，写 `0x0427 <2-10>`，对应官方的 20%-100%（ack 会回显值）。
 - 设备列表 `0x0112`（也是推送事件 `0x0204 06`）：
   `[count] { MAC(6, 小端) · 条目长度 · 状态 · 标志 · 名称长度 · 名称(UTF-8) }…`
   标志 bit0=当前主机、bit1=主音频、bit2=正在播放、bit3-5=设备类型。
